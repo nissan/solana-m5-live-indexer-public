@@ -1,0 +1,19 @@
+# Postgres 16 for local runs and for CI, pinned by tag and digest.
+# Bound to loopback on a port unlikely to clash; the credentials are for this
+# throwaway container only and are not a secret.
+services:
+  postgres:
+    image: postgres:16.16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
+    environment:
+      POSTGRES_USER: indexer
+      POSTGRES_PASSWORD: indexer
+      POSTGRES_DB: indexer
+    ports:
+      - "127.0.0.1:54329:5432"
+    healthcheck:
+      # Over TCP, not the socket: while the image sets the database up for the first time it runs a
+      # temporary server on the socket only, then stops it. A check on the socket passes too early.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U indexer -d indexer"]
+      interval: 1s
+      timeout: 3s
+      retries: 30

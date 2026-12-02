@@ -1,0 +1,37 @@
+M5-002: what the owner's Helius key covers. Raw results, 1 December 2026, about 01:10 UTC.
+Read-only. The key was read from the password manager into the environment of one
+command and replaced by <key> in anything printed. Nothing was created, signed or sent.
+Hosts are the ones Helius's documentation names. The gRPC probe's source is
+M5-002-helius-key-probe.rs.txt (yellowstone-grpc-client 17.0.0).
+
+== RPC mainnet
+{"jsonrpc":"2.0","result":{"feature-set":2681577653,"solana-core":"4.4.2"},"id":1}
+
+== RPC devnet
+{"jsonrpc":"2.0","result":"EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG","id":1}
+
+== control RPC, made-up key
+401
+== webhooks list
+{"count":0,"types":[]}
+webhooks list http=200
+== websocket
+WS logsSubscribe (standard): finished; reply={"jsonrpc":"2.0","id":1,"result":6104049}; notifications in 8s=38
+WS transactionSubscribe (Helius extension): finished; reply={"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"transactionSubscribe is not available on the free plan"}}; notifications in 8s=0
+(The control run with a made-up key crashed the probe script in its own error handler
+and gave no result. Not rerun.)
+
+== grpc
+== https://laserstream-mainnet-ewr.helius-rpc.com
+GetVersion: ok {"version":{"package":"richat","version":"2.1.0","proto":"12.5.0,9.0.1,6.0.0","proto_richat":"2.0.0","solana":"4.0.1","git":"3d0beaa8","rustc":"1.91.0","buildts":"2026-11-30T11:56:44.699937709Z"},"extra":{"hostname":"laserstream-prod-mainnet-ewr-worker-5"}}
+SubscribeReplayInfo: ok first_available=Some(475110759)
+Subscribe: ERROR gRPC status: code: 'The caller does not have permission to execute the specified operation', message: "Unsupported plan type"
+== https://laserstream-devnet-ewr.helius-rpc.com
+GetVersion: ok {"version":{"package":"richat","version":"2.1.0","proto":"12.5.0,9.0.1,6.0.0","proto_richat":"2.0.0","solana":"4.0.1","git":"3d0beaa8","rustc":"1.91.0","buildts":"2026-11-30T11:56:16.990966773Z"},"extra":{"hostname":"laserstream-prod-devnet-ewr-worker-2"}}
+SubscribeReplayInfo: ok first_available=Some(527271627)
+Subscribe: in 8s, slot updates 206, program transactions 1
+-- control: a made-up key
+== https://laserstream-mainnet-ewr.helius-rpc.com
+GetVersion: ERROR gRPC status: code: 'The request does not have valid authentication credentials', message: "Invalid API key provided"
+SubscribeReplayInfo: ERROR gRPC status: code: 'The request does not have valid authentication credentials', message: "Invalid API key provided"
+Subscribe: ERROR gRPC status: code: 'The request does not have valid authentication credentials', message: "Invalid API key provided"

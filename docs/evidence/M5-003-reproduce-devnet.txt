@@ -1,0 +1,27 @@
+== reproduce on devnet from yellowstone-grpc, commit e0d814d, 2026-12-01
+   Postgres is up and the indexer is built
+== run 1: indexer running for 180s from 20:02:57Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787 (API only: web/dist is not built)
+   indexer: raydium-cpmm on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+   indexer: stopping
+   stopped at 20:05:57Z
+== down for 90s; last confirmed slot stored: 528419551
+== run 2: indexer running for 180s from 20:07:27Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787 (API only: web/dist is not built)
+   indexer: raydium-cpmm on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+   indexer: stopping
+   stopped at 20:10:27Z
+== compared with the chain
+     50 rows stored in slots 528418807 to 528420653: 42 live, 8 backfilled
+PASS S1 latency: 42 of 42 live rows within 5s of their block; half within 1.3s, slowest 3.6s
+PASS S2 no row twice: 50 rows, 50 distinct identities
+     the chain lists 56 successful signatures naming the program in those slots
+PASS nothing stored that the chain does not list: 0 such
+PASS S1 nothing missed: 6 listed signatures have no row; each was read, 0 hold a swap of the program, 0 could not be read
+PASS S2 the stop was replayed in full: 0 gaps recorded
+     S2 rows from while it was down (after slot 528419551), marked backfilled: 8
+     counted and skipped: tx not invoked 6
+== every check held
+exit status 0

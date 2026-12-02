@@ -1,0 +1,49 @@
+M5-007: the indexer run against mainnet's log subscription. Raw results, 1 December 2026.
+Mainnet, read only: two subscriptions and block-time lookups; nothing was signed or sent.
+The provider key was read once from the password manager, with the owner's approval, into
+the environment of the indexer process and replaced by <key> in anything printed. The saved
+files were searched for key-shaped strings and hold none.
+
+The plan: run 180 seconds, stop, stay down 60 seconds, run 180 seconds more.
+
+== The indexer's own output
+== run 1 start 2026-12-01T06:47:27Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+indexer: stopping
+== run 1 stop 2026-12-01T06:50:27Z
+== down for 60 seconds 2026-12-01T06:50:27Z
+== run 2 start 2026-12-01T06:51:27Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+indexer: stopping
+== run 2 stop 2026-12-01T06:54:27Z
+
+== /api/stats 170 seconds into run 1
+{"cursor":476070767,"counters":{"connections":1,"rows_live":232,"skipped_log_truncated":2,"skipped_no_swap_event":5,"skipped_tx_failed":111,"skipped_tx_not_invoked":94,"tx_seen":421},"gaps":[],"latency":{"rows":231,"p50_ms":1115,"p95_ms":1480,"max_ms":1770,"within_target":231,"target_ms":5000}}
+
+== /api/stats 170 seconds into run 2
+{"cursor":476071878,"counters":{"connections":2,"gaps_recorded":1,"rows_live":523,"skipped_log_truncated":4,"skipped_no_swap_event":19,"skipped_tx_failed":136,"skipped_tx_not_invoked":163,"tx_seen":751},"gaps":[{"from_slot":476070814,"to_slot":476071132,"reason":"older than the source can replay: this source has no replay"}],"latency":{"rows":523,"p50_ms":1107,"p95_ms":1552,"max_ms":2170,"within_target":523,"target_ms":5000}}
+
+== Rows in Postgres after both runs: first slot | last slot | rows
+476070013|476071948|542
+rows whose swap was made inside another program: 326
+rows with no block time by the end: 0
+
+== Compared with the chain, over the middle of run 1
+The program's signatures were listed over HTTP RPC (getSignaturesForAddress, finalized),
+which is not the socket the indexer read from. Slots 50 after the first row to 100 before
+the recorded gap, so the seconds when the socket was opening or closing are left out.
+slots 476070063..476070714: the chain lists 277 signatures naming the program: 193 successful, 84 failed
+the indexer stored 166 rows from 156 transactions in those slots
+stored but not successful in the chain's list: 0
+successful in the chain's list and not stored: 37
+row identities: 166 distinct: 166
+
+The first attempt to read the 37 one by one failed for 28: they are version 1 transactions,
+which the RPC refuses unless asked with maxSupportedTransactionVersion 1. Read again with it:
+the 37 successful transactions the chain lists and the indexer did not store, read one by one from the public RPC:
+{"program not invoked": 36, "program invoked, wrote no swap event": 1}
+transaction versions among them: {"legacy": 8, "1": 28, "0": 1}

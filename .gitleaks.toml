@@ -1,0 +1,12 @@
+# The scanner's own rules, plus one exception.
+[extend]
+useDefault = true
+
+# The test fixtures are saved public transactions: lists of account addresses, which the
+# scanner's catch-all rule takes for keys. The exception is that one rule in those files
+# and nothing else. Every other rule still reads them, and scripts/secret-scan.sh looks
+# for keypair arrays and provider keys in every file whatever the scanner says.
+[[allowlists]]
+description = "public account addresses in saved transactions"
+targetRules = ["generic-api-key"]
+paths = ['''^indexer/tests/fixtures/.*\.json$''']

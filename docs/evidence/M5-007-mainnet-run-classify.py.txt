@@ -1,0 +1,33 @@
+# Reads each transaction the chain lists as successful that the indexer did not store, and says why.
+import json,time,urllib.request,base64
+P="CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C"; URL="https://api.mainnet-beta.solana.com"; EV=bytes([64,198,205,232,38,8,113,226])
+def tx(sig):
+    for _ in range(6):
+        try:
+            r=urllib.request.Request(URL,json.dumps({"jsonrpc":"2.0","id":1,"method":"getTransaction","params":[sig,{"encoding":"json","maxSupportedTransactionVersion":1,"commitment":"finalized"}]}).encode(),{"content-type":"application/json"})
+            x=json.load(urllib.request.urlopen(r,timeout=30))
+            if x.get("result"): return x["result"]
+        except Exception: pass
+        time.sleep(4)
+missing=json.load(open("missing.json")); kinds={}; versions={}
+for s in missing:
+    t=tx(s["signature"]); time.sleep(1.5)
+    if not t: k="could not be fetched"
+    else:
+        versions[str(t.get("version"))]=versions.get(str(t.get("version")),0)+1
+        stack=[]; inv=False; ev=0; trunc=False
+        for l in t["meta"]["logMessages"] or []:
+            if l=="Log truncated": trunc=True
+            elif l.startswith("Program data: "):
+                try: b=base64.b64decode(l[14:])
+                except Exception: b=b""
+                if stack and stack[-1]==P and b[:8]==EV: ev+=1
+            elif l.startswith("Program ") and " invoke [" in l:
+                stack.append(l.split()[1]); inv|=stack[-1]==P
+            elif l.startswith("Program ") and (l.endswith(" success") or " failed" in l):
+                if stack: stack.pop()
+        k="HAS A SWAP EVENT OF THE PROGRAM (a miss)" if ev else ("program invoked, log truncated, no event visible" if inv and trunc else "program invoked, wrote no swap event" if inv else "program not invoked")
+        if ev: print("   miss:",s["signature"],s["slot"])
+    kinds[k]=kinds.get(k,0)+1
+print(f"the {len(missing)} successful transactions the chain lists and the indexer did not store, read one by one from the public RPC:")
+print(json.dumps(kinds)); print("transaction versions among them:",json.dumps(versions))

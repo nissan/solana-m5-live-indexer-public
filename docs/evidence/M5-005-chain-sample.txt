@@ -1,0 +1,10 @@
+== devnet: 1000 newest signatures naming the program, slots 528192552..528235429; 154 failed; saving the newest 300 successful
+300 successful transactions naming the program, slots 528219756..528235429
+rows: {'swap': 98, 'pool_created': 1} from 99 transactions
+counted and skipped: {'skipped_ix_other': 219}
+transactions whose swap rows add up to exactly what the vaults gained and lost: 98; that do once a referral fee the vault also paid is added: 0; that do not: 0
+== mainnet: 1000 newest signatures naming the program, slots 476088277..476088458; 124 failed; saving the newest 200 successful
+200 successful transactions naming the program, slots 476088420..476088458
+rows: {'swap': 122} from 120 transactions
+counted and skipped: {'skipped_tx_not_invoked': 80}
+transactions whose swap rows add up to exactly what the vaults gained and lost: 119; that do once a referral fee the vault also paid is added: 1; that do not: 0

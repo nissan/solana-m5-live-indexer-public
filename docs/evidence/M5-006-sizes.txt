@@ -1,0 +1,27 @@
+M5-006: sizes of what had to be built, read from the repository at commit 07beceaa82f913f6aa7c2359406e8011f7968e46 on 1 December 2026.
+Lines per file, counted with wc -l. Comments and blank lines are included.
+
+== sources
+  212 indexer/src/yellowstone.rs
+  273 indexer/src/websocket.rs
+
+== decoders
+  288 indexer/src/cpmm.rs
+  250 indexer/src/damm_v2.rs
+
+== their tests
+  146 indexer/tests/yellowstone.rs
+  480 indexer/tests/websocket.rs
+  440 indexer/tests/cpmm.rs
+  541 indexer/tests/damm_v2.rs
+
+== shared by every source and decoder
+  294 indexer/src/pipeline.rs
+  323 indexer/src/store.rs
+  139 indexer/src/feed.rs
+  125 indexer/src/model.rs
+   80 indexer/src/program.rs
+
+== instructions each decoder knows by name (indexed + counted as not indexed)
+raydium-cpmm: 5 + 10
+meteora-damm-v2: 5 + 34

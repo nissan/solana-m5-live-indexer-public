@@ -1,0 +1,17 @@
+CAUGHT | swap event's pool not compared with the instruction's | s2_a_swap_whose_event_or_instruction_cannot_be_trusted_is_co
+CAUGHT | direction read the wrong way round | the_direction_says_which_mint_went_in, real_swaps_become_rows_that_match_the_vaults_in_either_direc, a_real_swap_with_a_referral_reports_what_the_trader_got_not_
+CAUGHT | amount in read from the fee-excluded field | real_swaps_become_rows_that_match_the_vaults_in_either_direc
+CAUGHT | amount out read from the field before it | the_direction_says_which_mint_went_in, real_swaps_become_rows_that_match_the_vaults_in_either_direc, a_real_swap_with_a_referral_reports_what_the_trader_got_not_
+CAUGHT | new-pool event's mints not compared | each_way_of_opening_a_pool_is_read_from_its_own_account_posi
+CAUGHT | optional fee settings not stepped over | each_way_of_opening_a_pool_is_read_from_its_own_account_posi
+CAUGHT | initialize_pool read at another instruction's positions | each_way_of_opening_a_pool_is_read_from_its_own_account_posi
+CAUGHT | initialize_pool_with_dynamic_config read at another's positions | each_way_of_opening_a_pool_is_read_from_its_own_account_posi, real_new_pools_become_one_row_each_with_their_mints_and_open
+CAUGHT | swap mints read one account along | real_swaps_become_rows_that_match_the_vaults_in_either_direc, a_real_swap_with_a_referral_reports_what_the_trader_got_not_, the_direction_says_which_mint_went_in
+CAUGHT | a waiting swap not dropped when the next instruction begins | two_swaps_take_their_own_events_and_an_event_does_not_carry_
+CAUGHT | an event of the other kind accepted | each_way_of_opening_a_pool_is_read_from_its_own_account_posi
+CAUGHT | failed transactions decoded | a_failed_transaction_gives_no_row
+CAUGHT | a transaction of the other program counted against this one | m5_005_a_second_programs_swaps_are_stored_beside_the_firsts_
+CAUGHT | whole-transaction skips counted per program | m5_005_a_second_programs_swaps_are_stored_beside_the_firsts_
+CAUGHT | rows stored under the stream, not their program | with_two_programs_the_statistics_name_each_and_add_their_cou
+CAUGHT | feed row's program taken from another column | with_two_programs_the_statistics_name_each_and_add_their_cou
+16 of 16 caught

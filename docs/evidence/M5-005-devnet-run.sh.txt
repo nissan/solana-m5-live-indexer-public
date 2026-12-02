@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# One read of the key, then two runs of the indexer with a stop between them. Both programs on one stream.
+set -u
+D="$1"; cd "$REPOSITORY"   # the checkout; its path on the builder's machine is left out of this copy
+
+unset DATABASE_URL CARGO_TARGET_DIR
+K="$(read_key_from_the_password_manager)" || { echo "KEY NOT READ" > "$D/status"; exit 1; }   # the item's address is left out of this copy
+[ ${#K} = 36 ] || { echo "KEY NOT READ" > "$D/status"; exit 1; }
+scrub(){ sed -u "s/$K/<key>/g"; }
+run(){ # $1 label, $2 seconds
+  echo "== $1 start $(date -u +%FT%TZ)" >> "$D/indexer.log"
+  PROGRAMS=raydium-cpmm,meteora-damm-v2 GRPC_X_TOKEN="$K" timeout --signal=INT "$2" target/debug/indexer 2>&1 | scrub >> "$D/indexer.log"
+  echo "== $1 stop $(date -u +%FT%TZ)" >> "$D/indexer.log"
+}
+echo "RUN 1" > "$D/status"; run "run 1" 300 &
+sleep 280; curl -s http://127.0.0.1:8787/api/stats > "$D/stats-run1.json"; curl -s "http://127.0.0.1:8787/api/events?limit=500" > "$D/events-run1.json"; wait
+echo "DOWN" > "$D/status"; echo "== down for 120 seconds $(date -u +%FT%TZ)" >> "$D/indexer.log"; sleep 120
+echo "RUN 2" > "$D/status"; run "run 2" 300 &
+sleep 280; curl -s http://127.0.0.1:8787/api/stats > "$D/stats-final.json"; curl -s "http://127.0.0.1:8787/api/events?limit=500" > "$D/events-final.json"; wait
+echo "DONE" > "$D/status"

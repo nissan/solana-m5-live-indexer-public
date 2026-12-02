@@ -1,0 +1,52 @@
+# Decodes a directory of saved transactions and checks every swap row against what the
+# pool's vaults gained and lost, as the node reports it in the transaction's token balances.
+import json,sys,subprocess,collections,glob,os
+A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+def b58(s):
+    n=0
+    for c in s: n=n*58+A.index(c)
+    return n.to_bytes((n.bit_length()+7)//8,"big")
+D=sys.argv[1]; P="cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"
+out=subprocess.check_output(["cargo","run","-q","--locked","--example","decode_saved","--",D],text=True)
+dec={json.loads(l)["signature"]:json.loads(l) for l in out.splitlines()}
+files=sorted(glob.glob(D+"/*.json")); skips=collections.Counter(); kinds=collections.Counter(); agree=differ=referral=0; txs_with_rows=0; bad=[]
+for f in files:
+    t=json.load(open(f)); d=dec[t["transaction"]["signatures"][0]]
+    for s in d["skipped"]: skips[s]+=1
+    txs_with_rows+=bool(d["rows"])
+    k=t["transaction"]["message"]["accountKeys"]+t["meta"]["loadedAddresses"]["writable"]+t["meta"]["loadedAddresses"]["readonly"]
+    def ix_at(top,inner):
+        if inner<0: return t["transaction"]["message"]["instructions"][top]
+        return next(g for g in t["meta"]["innerInstructions"] if g["index"]==top)["instructions"][inner]
+    def change(i):
+        a=lambda l: next((int(b["uiTokenAmount"]["amount"]) for b in t["meta"][l] if b["accountIndex"]==i),0)
+        return a("postTokenBalances")-a("preTokenBalances")
+    want=collections.Counter(); have={}
+    for r in d["rows"]:
+        kinds[r["kind"]]+=1
+        if r["kind"]!="swap": continue
+        acc=ix_at(r["ix_index"],r["inner_index"])["accounts"]
+        va,vb,ma,mb=acc[4],acc[5],k[acc[6]],k[acc[7]]
+        # expected vault changes from the row: mint_a went in, mint_b came out
+        want[va if r["mint_a"]==ma else vb]+=int(r["amount_a"]); want[vb if r["mint_b"]==mb else va]-=int(r["amount_b"])
+        have[va]=change(va); have[vb]=change(vb)
+        assert {r["mint_a"],r["mint_b"]}=={ma,mb}
+    # only pools touched by nothing but swaps in this transaction can be compared exactly
+    other=[s for s in d["skipped"] if s!="skipped_ix_other"] 
+    if d["rows"] and all(r["kind"]=="swap" for r in d["rows"]):
+        if all(want[v]==have[v] for v in have): agree+=1
+        else:
+            # A swap with a referral pays the referral's fee out of the same vault, beside what the trader gets.
+            fees=0
+            for g in t["meta"]["innerInstructions"]:
+                for x in g["instructions"]:
+                    raw=b58(x["data"])
+                    if k[x["programIdIndex"]]==P and raw[:16].hex()=="e445a52e51cb9a1d"+"bd4233a826507599" and raw[50]==1: fees+=int.from_bytes(raw[140:148],"little")
+            off=sum(abs(want[v]-have[v]) for v in have)
+            if fees and off==fees: referral+=1
+            else: differ+=1; bad.append((d["signature"][:16],[s for s in d["skipped"]]))
+print(f"{len(files)} successful transactions naming the program, slots {min(d['slot'] for d in dec.values())}..{max(d['slot'] for d in dec.values())}")
+print(f"rows: {dict(kinds)} from {txs_with_rows} transactions")
+print(f"counted and skipped: {dict(skips)}")
+print(f"transactions whose swap rows add up to exactly what the vaults gained and lost: {agree}; that do once a referral fee the vault also paid is added: {referral}; that do not: {differ}")
+for b in bad: print("   differs:",b)

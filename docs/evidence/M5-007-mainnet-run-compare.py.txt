@@ -1,0 +1,51 @@
+# Compares what the indexer stored with the chain's own list for the same slots, read over
+# HTTP RPC, which is not the socket the indexer read from.
+import json,os,sys,time,urllib.request,base64
+P="CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C"; URL=os.environ["RPC_URL"]; EV=bytes([64,198,205,232,38,8,113,226])
+def rpc(m,p):
+    for _ in range(6):
+        try:
+            r=urllib.request.Request(URL,json.dumps({"jsonrpc":"2.0","id":1,"method":m,"params":p}).encode(),{"content-type":"application/json"})
+            x=json.load(urllib.request.urlopen(r,timeout=30))
+            if "result" in x: return x["result"]
+        except Exception: pass
+        time.sleep(2)
+    raise SystemExit("rpc did not answer")
+rows=json.load(open(sys.argv[1])); lo,hi=int(sys.argv[2]),int(sys.argv[3])
+rows=[r for r in rows if lo<=r["slot"]<=hi]
+sigs=[]; before=None
+while True:
+    page=rpc("getSignaturesForAddress",[P,{"limit":1000,"commitment":"finalized",**({"before":before} if before else {})}])
+    if not page: break
+    sigs+=page; before=page[-1]["signature"]
+    if page[-1]["slot"]<lo: break
+    time.sleep(0.2)
+chain=[s for s in sigs if lo<=s["slot"]<=hi]; ok={s["signature"] for s in chain if s["err"] is None}
+db={r["signature"] for r in rows}
+print(f"slots {lo}..{hi}: the chain lists {len(chain)} signatures naming the program: {len(ok)} successful, {len(chain)-len(ok)} failed")
+print(f"the indexer stored {len(rows)} rows from {len(db)} transactions in those slots")
+print("stored but not successful in the chain's list:",len(db-ok))
+missing=sorted(ok-db); print("successful in the chain's list and not stored:",len(missing))
+kinds={"program not invoked":0,"program invoked, wrote no swap event":0,"HAS A SWAP EVENT OF THE PROGRAM (a miss)":0,"could not be fetched":0}
+misses=[]
+for s in missing[:400]:
+    try: t=rpc("getTransaction",[s,{"encoding":"json","maxSupportedTransactionVersion":0,"commitment":"finalized"}])
+    except SystemExit: t=None
+    time.sleep(0.12)
+    if not t: kinds["could not be fetched"]+=1; continue
+    stack=[]; inv=False; ev=0
+    for l in t["meta"]["logMessages"] or []:
+        if l.startswith("Program data: "):
+            try: b=base64.b64decode(l[14:])
+            except Exception: b=b""
+            if stack and stack[-1]==P and b[:8]==EV: ev+=1
+        elif l.startswith("Program ") and " invoke [" in l:
+            stack.append(l.split()[1]); inv|=stack[-1]==P
+        elif l.startswith("Program ") and (l.endswith(" success") or " failed" in l):
+            if stack: stack.pop()
+    if ev: kinds["HAS A SWAP EVENT OF THE PROGRAM (a miss)"]+=1; misses.append(s)
+    elif inv: kinds["program invoked, wrote no swap event"]+=1
+    else: kinds["program not invoked"]+=1
+print(f"of the first {min(len(missing),400)} of those, read one by one:",json.dumps(kinds))
+for s in misses[:10]: print("   miss:",s)
+ids=[(r["signature"],r["ix_index"],r["inner_index"]) for r in rows]; print("row identities:",len(ids),"distinct:",len(set(ids)))

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# One read of the key, then two runs of the indexer on mainnet's log subscription with a stop between.
+set -u
+D="$1"; cd "$REPOSITORY"   # the checkout; its path on the builder's machine is left out of this copy
+
+K="$(read_key_from_the_password_manager)"   # the item's address is left out of this copy
+[ ${#K} = 36 ] || { echo "KEY NOT READ" > "$D/status"; exit 1; }
+scrub(){ sed -u "s/$K/<key>/g"; }
+run(){ echo "== $1 start $(date -u +%FT%TZ)" >> "$D/indexer.log"
+  SOURCE=websocket-logs HELIUS_API_KEY="$K" timeout --signal=INT "$2" target/debug/indexer 2>&1 | scrub >> "$D/indexer.log"
+  echo "== $1 stop $(date -u +%FT%TZ)" >> "$D/indexer.log"; }
+snap(){ curl -s http://127.0.0.1:8787/api/stats > "$D/stats-$1.json"; }
+echo "RUN 1" > "$D/status"; run "run 1" 180 &
+sleep 170; snap run1; wait
+echo "== down for 60 seconds $(date -u +%FT%TZ)" >> "$D/indexer.log"; echo DOWN > "$D/status"; sleep 60
+echo "RUN 2" > "$D/status"; run "run 2" 180 &
+sleep 170; snap final; wait
+docker compose exec -T postgres psql -U indexer -d indexer -qAt -c "SELECT coalesce(json_agg(json_build_object('signature',signature,'slot',slot,'ix_index',ix_index,'inner_index',inner_index,'kind',kind,'backfilled',backfilled)),'[]') FROM events WHERE network='mainnet' AND source='websocket-logs'" > "$D/rows.json"
+docker compose exec -T postgres psql -U indexer -d indexer -qAt -c "SELECT min(slot), max(slot), count(*) FROM events WHERE network='mainnet' AND source='websocket-logs'" > "$D/range.txt"
+# Interior of run 1 only: away from its first and last seconds, where the socket had just opened or was closing.
+G=$(jq -r '.gaps[0].from_slot' "$D/stats-final.json"); LO=$(( $(cut -d'|' -f1 "$D/range.txt") + 50 )); HI=$(( G - 100 ))
+echo "COMPARE" > "$D/status"; RPC_URL="https://mainnet.helius-rpc.com/?api-key=$K" python3 "$D/compare.py" "$D/rows.json" "$LO" "$HI" 2>&1 | scrub > "$D/compare.out"
+echo "DONE" > "$D/status"

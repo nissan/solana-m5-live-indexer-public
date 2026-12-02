@@ -1,0 +1,27 @@
+== reproduce on mainnet from websocket-logs, commit e0d814d, 2026-12-01
+   Postgres is up and the indexer is built
+== run 1: indexer running for 120s from 20:10:46Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787 (API only: web/dist is not built)
+   indexer: raydium-cpmm on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+   indexer: stopping
+   stopped at 20:12:46Z
+== down for 60s; last confirmed slot stored: 476295623
+== run 2: indexer running for 120s from 20:13:47Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787 (API only: web/dist is not built)
+   indexer: raydium-cpmm on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+   indexer: stopping
+   stopped at 20:15:47Z
+== compared with the chain
+     702 rows stored in slots 476295109 to 476296488: 702 live, 0 backfilled
+PASS S1 latency: 699 of 699 live rows within 5s of their block; half within 1.1s, slowest 1.9s
+PASS S2 no row twice: 702 rows, 702 distinct identities
+     the chain lists 1018 successful signatures naming the program in those slots
+PASS nothing stored that the chain does not list: 0 such
+PASS S2 the stop is recorded as a gap: slots 476295624 to 476295943
+PASS S2 no row is claimed for the gap: 0 rows marked backfilled
+PASS S1 nothing missed while connected (slots 476295149 to 476295584, 476295983 to 476296448): 177 listed signatures have no row; each was read, 0 hold a swap of the program, 0 could not be read
+     counted and skipped: log truncated 8, no swap event 50, tx failed 873, tx not invoked 168
+== every check held
+exit status 0

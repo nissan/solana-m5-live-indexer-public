@@ -1,0 +1,82 @@
+use std::{collections::HashMap, time::Duration};
+use futures::StreamExt;
+use yellowstone_grpc_client::{ClientTlsConfig, GeyserGrpcClient};
+use yellowstone_grpc_proto::geyser::{
+    CommitmentLevel, SubscribeRequest, SubscribeRequestFilterSlots, SubscribeRequestFilterTransactions,
+};
+
+async fn probe(endpoint: &str, token: &str, program: &str) {
+    println!("== {endpoint}");
+    let builder = GeyserGrpcClient::build_from_shared(endpoint.to_owned())
+        .and_then(|b| b.x_token(Some(token.to_owned())))
+        .and_then(|b| b.tls_config(ClientTlsConfig::new().with_native_roots()));
+    let mut client = match builder {
+        Ok(b) => match tokio::time::timeout(Duration::from_secs(15), b.connect()).await {
+            Ok(Ok(c)) => c,
+            Ok(Err(e)) => return println!("connect: ERROR {e}"),
+            Err(_) => return println!("connect: TIMEOUT"),
+        },
+        Err(e) => return println!("build: ERROR {e}"),
+    };
+    match tokio::time::timeout(Duration::from_secs(15), client.get_version()).await {
+        Ok(Ok(v)) => println!("GetVersion: ok {}", v.version.replace('\n', " ")),
+        Ok(Err(e)) => println!("GetVersion: ERROR {e}"),
+        Err(_) => println!("GetVersion: TIMEOUT"),
+    }
+    match tokio::time::timeout(Duration::from_secs(15), client.subscribe_replay_info()).await {
+        Ok(Ok(v)) => println!("SubscribeReplayInfo: ok first_available={:?}", v.first_available),
+        Ok(Err(e)) => println!("SubscribeReplayInfo: ERROR {e}"),
+        Err(_) => println!("SubscribeReplayInfo: TIMEOUT"),
+    }
+    let request = SubscribeRequest {
+        slots: HashMap::from([("s".to_owned(), SubscribeRequestFilterSlots::default())]),
+        transactions: HashMap::from([(
+            "dex".to_owned(),
+            SubscribeRequestFilterTransactions {
+                vote: Some(false),
+                failed: Some(false),
+                account_include: vec![program.to_owned()],
+                ..Default::default()
+            },
+        )]),
+        commitment: Some(CommitmentLevel::Confirmed as i32),
+        ..Default::default()
+    };
+    match tokio::time::timeout(Duration::from_secs(15), client.subscribe_once(request)).await {
+        Ok(Ok(mut stream)) => {
+            let (mut slots, mut txs) = (0u32, 0u32);
+            let end = tokio::time::Instant::now() + Duration::from_secs(8);
+            loop {
+                match tokio::time::timeout_at(end, stream.next()).await {
+                    Ok(Some(Ok(u))) => {
+                        use yellowstone_grpc_proto::geyser::subscribe_update::UpdateOneof::*;
+                        match u.update_oneof {
+                            Some(Slot(_)) => slots += 1,
+                            Some(Transaction(_)) => txs += 1,
+                            _ => {}
+                        }
+                    }
+                    Ok(Some(Err(e))) => { println!("Subscribe: stream ERROR {e}"); break; }
+                    Ok(None) => { println!("Subscribe: stream closed"); break; }
+                    Err(_) => break,
+                }
+            }
+            println!("Subscribe: in 8s, slot updates {slots}, program transactions {txs}");
+        }
+        Ok(Err(e)) => println!("Subscribe: ERROR {e}"),
+        Err(_) => println!("Subscribe: TIMEOUT"),
+    }
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() {
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    let token = std::env::var("HELIUS_API_KEY").expect("HELIUS_API_KEY");
+    let bogus = "00000000-0000-0000-0000-000000000000";
+    let cpmm = "CPMMoo8L3F4NbTegBCKVNunggL7H1ZpdTHKxQB5qKP1C";
+    let cpmm_dev = "DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb";
+    probe("https://laserstream-mainnet-ewr.helius-rpc.com", &token, cpmm).await;
+    probe("https://laserstream-devnet-ewr.helius-rpc.com", &token, cpmm_dev).await;
+    println!("-- control: a made-up key");
+    probe("https://laserstream-mainnet-ewr.helius-rpc.com", bogus, cpmm).await;
+}

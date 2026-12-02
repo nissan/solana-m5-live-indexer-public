@@ -1,0 +1,4 @@
+# Keep build output inside this workspace. A user-level target-dir (shared by every
+# project on the machine) would send it elsewhere and mix it with other builds.
+[build]
+target-dir = "target"

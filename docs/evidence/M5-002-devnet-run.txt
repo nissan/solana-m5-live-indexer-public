@@ -1,0 +1,63 @@
+M5-002: the indexer run against devnet's stream. Raw results, 1 December 2026.
+Commit ea63c98. Devnet, read only: nothing was signed or sent. The provider key was read once
+from the password manager, with the owner's approval, into the environment of the indexer
+process, and replaced by <key> in anything printed. The saved files were searched for
+key-shaped strings and hold none.
+
+The plan: run for 300 seconds, stop, stay down 120 seconds, run for 300 seconds more.
+
+== The indexer's own output
+== run 1 start 2026-12-01T06:12:34Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+indexer: stopping
+== run 1 stop 2026-12-01T06:17:34Z
+== down for 120 seconds 2026-12-01T06:17:34Z
+== run 2 start 2026-12-01T06:19:34Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+indexer: stopping
+== run 2 stop 2026-12-01T06:24:34Z
+
+== /api/stats 280 seconds into run 1
+{"cursor":528212784,"counters":{"connections":1,"rows_live":40,"skipped_tx_not_invoked":1,"tx_seen":41},"gaps":[],"latency":{"rows":40,"p50_ms":1350,"p95_ms":1855,"max_ms":2128,"within_target":40,"target_ms":5000}}
+
+== /api/stats 280 seconds into run 2
+{"cursor":528214533,"counters":{"connections":2,"rows_already_stored":1,"rows_backfilled":16,"rows_live":80,"skipped_tx_not_invoked":2,"tx_seen":99},"gaps":[],"latency":{"rows":80,"p50_ms":1316,"p95_ms":1812,"max_ms":2128,"within_target":80,"target_ms":5000}}
+
+== Compared with the chain
+The program's signatures over the same slots were listed from the public devnet RPC
+(getSignaturesForAddress, finalized), which is not the source the indexer read from.
+A listed signature the indexer had not stored was fetched and its instructions read.
+slots 528211624..528214491: chain lists 98 signatures naming the program, 98 successful, 0 failed
+indexer stored 96 rows from 96 transactions
+stored but not in the chain's list: 0
+in the chain's list, successful, not stored: 2
+   4RMXsHShT1Sc6AL8 slot 528214411 program instructions: none (named, not invoked)
+   3rqFFzDhtdh37Rsx slot 528211879 program instructions: none (named, not invoked)
+backfilled rows: 16 in slots 528212915..528213360; the chain lists 16 successful signatures there; stored 16
+row identities: 96 distinct: 96
+
+== The rows that arrived by replay after the 120 seconds down (slot, kind, signature, instruction/inner)
+528213360 swap 1WjKWSorFEXZoHvP4LzDGkP1Q6FbaoHd5czaztBtn8NN8MHXvQNoszRHue19yynScLdQLtWExdXvzywFz67fUj9 0/-1
+528213355 swap 2G96NBhyA5EVhEKriuqcdBXALYMXRqopGcCEPnwqwb7PoC14yqpTg3WFMxNrycnBaA31xDboWjk1rSZZjB6xW4P6 1/-1
+528213326 swap 3k1orfc4uuX3gH88xLRurrEXf6LDotUj2P2hVXbrVm7STL5qjQM8fNqSYeKLRfWUm5jcMZVteuZtXjzxQ8TT7E62 4/-1
+528213307 swap 4D34jn2fpHCa1JjDSLVYJ58W8c5ogRv2t89ErzwMfwtSEMk5yUmTi3NV84s7FNyttbScHrFQfKKNaGWcNYT4hA4b 0/-1
+528213290 swap 32EWCD8VoS2b2AT1PSBZKnQg9XHHfqssSZfNhsNixf7zYNZdE9zJgribfrEpJcXtgLrdR1KNk7qedyejGDQdrngK 5/-1
+528213287 swap 3L85PPoFi9o7bkBDSNJ2pvQqrs7yVg5gbVc6csCYcqrAgQWiJ8Hcuuk7NujEFedEXXn4xddjjHrxshYgYtMHThf2 2/0
+528213180 swap 57WKzAAxNFBgyj8dqStWWWykQtzC2yLBxXS2TmZ3M7pgchrt8pMbcDCYuMPVfkYo3i1cR7XHLURvy1MHFWzVXGt8 0/-1
+528213169 swap 38A6naaYDgBkxNisxtQYnHfLbDETk2EpGWrCQMSokxozetHUbUBqRWno4ovuYCK35DbLFBhg8CcPMYpoayafUDab 5/-1
+528213153 swap 3GgchCphuwHajpXPxAqDFK3v9a5bhQiroVrxw3tdZs3X7bzjhX1hphjx8WyCCfYVasRWYEUvh6MB7DZ1VARbTfUb 1/-1
+528213108 swap 5o3EFkmG7HD6vfnJtUVjd1Mnpqg3oY7yP9bxUAaAKfarvHPwK1ZgnpCwbGcrgmVHPgAF5qV4s2bRSM4F3WNcDTz5 1/-1
+528213077 swap 3jMt26kxrSDCLYPQSvHXtnGnus2kicxyTWvkvqpNfK5hDvs8MBi8KXGAUFnPR7k3urKxnt9cu298FArkPVNVsUVo 4/-1
+528213052 swap 5kv6k5D4GPsaWrK3hLg9XvTDg9xKwRngqMUXVbnS6zsjkKmyVoXMGTmoDmHoASJ3wUeFL6UiPqY2pFwZahnyN51B 0/-1
+528213041 swap 4LSTowigQihvKpWeiBAFZBFqHdFYXrcZNpt9v7pndscEbvqvkkzgrvwDSWxjiGjRCi456MVC7aoxhoKoECQiBRbn 5/-1
+528213028 swap 2f4VyGqSS9e9JChxDJJEqW2sEpwoZ3TA3eSpntjrabBLKQzsCRs51XgMWWfTeWTm5jne4D2xZe6CLTV4jbdh8c7e 0/-1
+528212920 swap 4ZLt4iDquxiYvosxAZAmkmyFsezQGfs2zs7BJM2s2ECj6r53HNE42zLUn37RSowK2yPCrrufaVVWJRdLDUapcxRD 0/-1
+528212915 swap 5qRrqXep53xQxtqW1PZxQrcvk5bLzH6aXbr1jkt2MKw46xHzmUCL75DSsvJoJ6MvCLtDiaKvKT2gvkSvRZzTbssS 5/-1
+
+== Kinds stored
+swap: 96
+swaps made inside another program (inner index 0 or more): 13

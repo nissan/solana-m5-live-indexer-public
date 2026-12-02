@@ -1,0 +1,43 @@
+import json,time,urllib.request
+P="DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb"
+def rpc(m,p):
+    for _ in range(6):
+        try:
+            r=urllib.request.Request("https://api.devnet.solana.com",json.dumps({"jsonrpc":"2.0","id":1,"method":m,"params":p}).encode(),{"content-type":"application/json"})
+            return json.load(urllib.request.urlopen(r,timeout=20))["result"]
+        except Exception as e: time.sleep(3)
+    raise SystemExit("rpc failed")
+rows=json.load(open("events-final.json"))
+lo=min(r["slot"] for r in rows); hi=max(r["slot"] for r in rows)
+sigs=[]; before=None
+while True:
+    page=rpc("getSignaturesForAddress",[P,{"limit":1000,"commitment":"finalized",**({"before":before} if before else {})}])
+    if not page: break
+    sigs+=page; before=page[-1]["signature"]
+    if page[-1]["slot"]<lo: break
+    time.sleep(1)
+chain=[s for s in sigs if lo<=s["slot"]<=hi]
+ok={s["signature"]:s["slot"] for s in chain if s["err"] is None}
+db={r["signature"]:r for r in rows}
+print(f"slots {lo}..{hi}: chain lists {len(chain)} signatures naming the program, {len(ok)} successful, {len(chain)-len(ok)} failed")
+print(f"indexer stored {len(rows)} rows from {len(db)} transactions")
+missing=[s for s in ok if s not in db]; extra=[s for s in db if s not in ok]
+print("stored but not in the chain's list:",len(extra))
+print("in the chain's list, successful, not stored:",len(missing))
+D={"8fbe5adac41e33de":"swap_base_input","37d96256a34ab4ad":"swap_base_output","afaf6d1f0d989bed":"initialize","4399af27da102620":"initialize_v2","3f37fe4131b25979":"initialize_with_permission"}
+A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+def b58(s):
+    n=0
+    for c in s: n=n*58+A.index(c)
+    return n.to_bytes((n.bit_length()+7)//8,"big")
+for s in missing:
+    t=rpc("getTransaction",[s,{"encoding":"json","maxSupportedTransactionVersion":0,"commitment":"finalized"}]); time.sleep(1)
+    k=t["transaction"]["message"]["accountKeys"]+t["meta"].get("loadedAddresses",{}).get("writable",[])+t["meta"].get("loadedAddresses",{}).get("readonly",[])
+    ixs=t["transaction"]["message"]["instructions"]+[i for g in (t["meta"]["innerInstructions"] or []) for i in g["instructions"]]
+    kinds=[D.get(b58(i["data"])[:8].hex(),"other") for i in ixs if k[i["programIdIndex"]]==P]
+    print("  ",s[:16],"slot",ok[s],"program instructions:",kinds or "none (named, not invoked)")
+down=[r for r in rows if r["backfilled"]]
+dlo=min(r["slot"] for r in down); dhi=max(r["slot"] for r in down)
+inwin={s for s,sl in ok.items() if dlo<=sl<=dhi}
+print(f"backfilled rows: {len(down)} in slots {dlo}..{dhi}; the chain lists {len(inwin)} successful signatures there; stored {len({r['signature'] for r in rows if dlo<=r['slot']<=dhi})}")
+ids=[(r["signature"],r["ix_index"],r["inner_index"]) for r in rows]; print("row identities:",len(ids),"distinct:",len(set(ids)))

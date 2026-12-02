@@ -1,0 +1,10 @@
+flowchart TD
+    Q1{"Which network do you index?"}
+    Q1 -->|devnet| L1["Yellowstone gRPC on a free key. Whole transactions, replay after a drop. Run: 96 and 63 rows, none missed, every row missed while down backfilled"]
+    Q1 -->|mainnet| Q2{"Is there budget for a paid plan?"}
+    Q2 -->|yes| L2["Yellowstone gRPC on a paid plan. Documented: 499 dollars a month on Helius, about 48 hours of replay. Not run on mainnet here; what it did on devnet is under devnet"]
+    Q2 -->|no| Q3{"Is everything you need in the transaction's log? Raydium CPMM swaps: yes. New pools, or Meteora DAMM v2: no"}
+    Q3 -->|no| L3["Nothing this deed ran does this on mainnet for free. Run: the free key's mainnet gRPC was refused. Helius webhooks are on the free plan (documented) and were not built here"]
+    Q3 -->|yes| Q4{"Can you accept losing what happens while you are disconnected?"}
+    Q4 -->|yes| L4["The standard WebSocket log subscription on a free key. Run on mainnet: 542 swaps, slowest 2.2 seconds, one minute down recorded as a gap and not recovered"]
+    Q4 -->|no| L5["The same WebSocket, plus a backfill over RPC of each recorded gap, which you must build. Run: the gap's slots are recorded. Not built here: the backfill"]

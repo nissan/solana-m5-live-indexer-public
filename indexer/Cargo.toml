@@ -1,0 +1,30 @@
+[package]
+name = "indexer"
+version = "0.0.0"
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum = "=0.8.9"
+base64 = "=0.23.1"
+bs58 = "=0.5.1"
+futures = "=0.3.34"
+# Block times for the WebSocket source, which has none of its own. No default TLS provider: the binary installs ring.
+reqwest = { version = "=0.13.5", default-features = false, features = ["json", "rustls-no-provider"] }
+# The gRPC client's TLS needs a crypto provider chosen by the binary; without one it panics at connect.
+rustls = { version = "=0.23.46", default-features = false, features = ["ring", "std"] }
+serde = { version = "=1.0.229", features = ["derive"] }
+serde_json = "=1.0.154"
+sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "postgres"] }
+tokio = { version = "=1.54.1", features = ["rt-multi-thread", "macros", "time", "sync", "net", "signal"] }
+tokio-tungstenite = { version = "=0.30.0", features = ["rustls-tls-native-roots"] }
+tower-http = { version = "=0.7.1", features = ["fs"] }
+yellowstone-grpc-client = "=17.0.0"
+yellowstone-grpc-proto = "=14.0.1"
+
+[dev-dependencies]
+sha2 = "=0.11.3"
+http-body-util = "=0.1.5"
+tower = { version = "=0.5.3", features = ["util"] }

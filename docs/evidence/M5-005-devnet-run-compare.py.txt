@@ -1,0 +1,55 @@
+# Compares what the indexer stored with what the chain lists, for each program, over the slots of the run.
+import json,time,urllib.request,sys
+PROGRAMS={"raydium-cpmm":"DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb","meteora-damm-v2":"cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"}
+A="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+def b58(s):
+    n=0
+    for c in s: n=n*58+A.index(c)
+    return n.to_bytes((n.bit_length()+7)//8,"big")
+def rpc(m,p):
+    for _ in range(8):
+        try:
+            r=urllib.request.Request("https://api.devnet.solana.com",json.dumps({"jsonrpc":"2.0","id":1,"method":m,"params":p}).encode(),{"content-type":"application/json"})
+            x=json.load(urllib.request.urlopen(r,timeout=20))
+            if x.get("result") is not None: return x["result"]
+        except Exception: pass
+        time.sleep(3)
+    raise SystemExit("rpc failed")
+rows=json.load(open("events-final.json")); stats=json.load(open("stats-final.json"))
+lo=min(r["slot"] for r in rows); hi=max(r["slot"] for r in rows)
+print(f"stored: {len(rows)} rows in slots {lo}..{hi}; cursor {stats['cursor']}; gaps {stats['gaps']}")
+ids=[(r["signature"],r["ix_index"],r["inner_index"]) for r in rows]; print("row identities:",len(ids),"distinct:",len(set(ids)))
+# The instructions each decoder turns into rows.
+INDEXED={"raydium-cpmm":{"8fbe5adac41e33de","37d96256a34ab4ad","afaf6d1f0d989bed","4399af27da102620","3f37fe4131b25979"},
+         "meteora-damm-v2":{"f8c69e91e17587c8","414b3f4ceb5b5b88","5fb40aac54aee828","955248c5fdfc440f","14a1f118bdddb402"}}
+for name,P in PROGRAMS.items():
+    mine=[r for r in rows if r["program"]==P]
+    sigs=[]; before=None
+    while True:
+        page=rpc("getSignaturesForAddress",[P,{"limit":1000,"commitment":"finalized",**({"before":before} if before else {})}])
+        if not page: break
+        sigs+=page; before=page[-1]["signature"]
+        if page[-1]["slot"]<lo: break
+        time.sleep(1)
+    chain=[s for s in sigs if lo<=s["slot"]<=hi]
+    ok={s["signature"]:s["slot"] for s in chain if s["err"] is None}
+    db={r["signature"] for r in mine}
+    live=[r for r in mine if not r["backfilled"]]; back=[r for r in mine if r["backfilled"]]
+    kinds={k:sum(1 for r in mine if r["kind"]==k) for k in ("swap","pool_created")}
+    print(f"\n== {name}: {len(mine)} rows ({kinds}) from {len(db)} transactions; {len(live)} live, {len(back)} backfilled")
+    print(f"   chain lists {len(chain)} signatures naming the program in those slots: {len(ok)} successful, {len(chain)-len(ok)} failed")
+    missing=[s for s in ok if s not in db]; extra=[s for s in db if s not in ok]
+    print(f"   stored but not in the chain's list: {len(extra)}; in the chain's list, successful, not stored: {len(missing)}")
+    why={}
+    for s in missing:
+        t=rpc("getTransaction",[s,{"encoding":"json","maxSupportedTransactionVersion":1,"commitment":"finalized"}]); time.sleep(0.8)
+        k=t["transaction"]["message"]["accountKeys"]+t["meta"].get("loadedAddresses",{}).get("writable",[])+t["meta"].get("loadedAddresses",{}).get("readonly",[])
+        ixs=t["transaction"]["message"]["instructions"]+[i for g in (t["meta"]["innerInstructions"] or []) for i in g["instructions"]]
+        ours=[b58(i["data"])[:8].hex() for i in ixs if k[i["programIdIndex"]]==P]
+        reason="named, not invoked" if not ours else ("HOLDS AN INDEXED INSTRUCTION" if set(ours)&INDEXED[name] else "only instructions it does not index")
+        why[reason]=why.get(reason,0)+1
+        if reason.startswith("HOLDS"): print("     MISSED:",s,"slot",ok[s])
+    print(f"   the {len(missing)} not stored, each read: {why}")
+    if back:
+        dlo=min(r["slot"] for r in back); dhi=max(r["slot"] for r in back)
+        print(f"   backfilled rows in slots {dlo}..{dhi}")

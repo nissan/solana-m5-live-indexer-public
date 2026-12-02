@@ -1,0 +1,23 @@
+use std::collections::HashMap;
+use yellowstone_grpc_proto::geyser::{
+    CommitmentLevel, SubscribeRequest, SubscribeRequestFilterTransactions,
+};
+
+#[test]
+fn builds_a_program_filter_with_replay_from_a_slot() {
+    let filter = SubscribeRequestFilterTransactions {
+        vote: Some(false),
+        failed: Some(false),
+        account_include: vec!["cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG".to_owned()],
+        ..Default::default()
+    };
+    let request = SubscribeRequest {
+        transactions: HashMap::from([("dex".to_owned(), filter)]),
+        commitment: Some(CommitmentLevel::Confirmed as i32),
+        from_slot: Some(475_964_900),
+        ..Default::default()
+    };
+    assert_eq!(request.from_slot, Some(475_964_900));
+    // The client type exists and names its builder; nothing connects.
+    let _ = yellowstone_grpc_client::GeyserGrpcClient::build_from_static("https://example.invalid");
+}

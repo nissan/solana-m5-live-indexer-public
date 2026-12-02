@@ -1,0 +1,8 @@
+flowchart TD
+    P1{"What does your source deliver?"}
+    P1 -->|logs only| M1["Raydium CPMM. Run: 542 mainnet swaps from logs alone, both mints on every row. Meteora DAMM v2 cannot be read from a log, and the indexer refuses to try"]
+    P1 -->|whole transactions| P2{"You need the mints on every row. Where may they come from?"}
+    P2 -->|the event alone| M2["Raydium CPMM. Its swap event carries both mints. Run: 140 rows over gRPC on devnet, none missed"]
+    P2 -->|the instruction's accounts will do| P3{"Whose pools do you need?"}
+    P3 -->|Meteora's| M3["Meteora DAMM v2. Mints are the swap instruction's accounts: on every row, with no extra read. Run: 19 rows live and 220 from fetched transactions, all agreeing with the vaults"]
+    P3 -->|Raydium's, or either| M4["Raydium CPMM, the quieter of the two on mainnet. Run: 9.1 transactions a second against 29.4 in the samples taken"]

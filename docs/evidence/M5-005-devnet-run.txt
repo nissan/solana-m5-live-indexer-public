@@ -1,0 +1,43 @@
+# The indexer's own output, key scrubbed
+== run 1 start 2026-12-01T08:12:36Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: raydium-cpmm and meteora-damm-v2 on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+indexer: stopping
+== run 1 stop 2026-12-01T08:17:36Z
+== down for 120 seconds 2026-12-01T08:17:36Z
+== run 2 start 2026-12-01T08:19:36Z
+indexer: reached Postgres 16.16
+indexer: feed on http://127.0.0.1:8787
+indexer: raydium-cpmm and meteora-damm-v2 on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+indexer: stopping
+== run 2 stop 2026-12-01T08:24:36Z
+
+# /api/stats 280 seconds into run 1
+{"scope":{"network":"devnet","source":"yellowstone-grpc","program":"DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb+cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"},"programs":[{"id":"DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb","name":"raydium-cpmm","label":"Raydium CPMM","counters":{"rows_live":14}},{"id":"cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG","name":"meteora-damm-v2","label":"Meteora DAMM v2","counters":{"rows_live":8,"skipped_ix_other":15}}],"cursor":528242725,"counters":{"connections":1,"rows_live":22,"skipped_ix_other":15,"skipped_tx_not_invoked":1,"tx_seen":38},"gaps":[],"latency":{"rows":22,"p50_ms":1204,"p95_ms":1618,"max_ms":1697,"within_target":22,"target_ms":5000}}
+
+# /api/stats 280 seconds into run 2
+{"scope":{"network":"devnet","source":"yellowstone-grpc","program":"DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb+cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG"},"programs":[{"id":"DRaycpLY18LhpbydsBWbVJtxpNv9oXPgjRSfpF2bWpYb","name":"raydium-cpmm","label":"Raydium CPMM","counters":{"rows_backfilled":7,"rows_live":37}},{"id":"cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG","name":"meteora-damm-v2","label":"Meteora DAMM v2","counters":{"rows_backfilled":3,"rows_live":16,"skipped_ix_other":29}}],"cursor":528244464,"counters":{"connections":2,"rows_backfilled":10,"rows_live":53,"skipped_ix_other":29,"skipped_tx_not_invoked":1,"tx_seen":93},"gaps":[],"latency":{"rows":53,"p50_ms":1210,"p95_ms":1792,"max_ms":1903,"within_target":53,"target_ms":5000}}
+
+# compare.py, after the run, against the public devnet RPC
+stored: 63 rows in slots 528241608..528244437; cursor 528244464; gaps []
+row identities: 63 distinct: 63
+
+== raydium-cpmm: 44 rows ({'swap': 44, 'pool_created': 0}) from 44 transactions; 37 live, 7 backfilled
+   chain lists 45 signatures naming the program in those slots: 45 successful, 0 failed
+   stored but not in the chain's list: 0; in the chain's list, successful, not stored: 1
+   the 1 not stored, each read: {'named, not invoked': 1}
+   backfilled rows in slots 528242841..528243235
+
+== meteora-damm-v2: 19 rows ({'swap': 19, 'pool_created': 0}) from 19 transactions; 16 live, 3 backfilled
+   chain lists 58 signatures naming the program in those slots: 48 successful, 10 failed
+   stored but not in the chain's list: 0; in the chain's list, successful, not stored: 29
+   the 29 not stored, each read: {'only instructions it does not index': 29}
+   backfilled rows in slots 528242869..528243088
+
+# The 19 Meteora rows: their transactions fetched from the public RPC, decoded again and checked against vault balances
+19 successful transactions naming the program, slots 528241680..528244288
+rows: {'swap': 19} from 19 transactions
+counted and skipped: {}
+transactions whose swap rows add up to exactly what the vaults gained and lost: 19; that do once a referral fee the vault also paid is added: 0; that do not: 0
+rows decoded again from the public RPC: 19; identical to the row the stream stored: 19
