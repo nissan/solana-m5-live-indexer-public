@@ -2,7 +2,7 @@
 
 A Rust service that reads swaps and new pools from two Solana exchanges as they happen, stores them in Postgres, and shows them on a page in the browser. It only reads: it holds no keypair and sends nothing to the network.
 
-This is Deed #10 of The Solana Deeds, a series of one-day learning builds.
+This is Deed #10 of The Solana Deeds, a series of one-day learning builds. It has a [write-up](https://reddi.tech/blog/solana-m5-live-indexer) and a [demo](https://youtu.be/SdaLkOMeZWs), about six and a half minutes.
 
 ## What it does
 
