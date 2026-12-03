@@ -81,7 +81,7 @@ The feed listens on loopback and has no sign-in. `docker compose down -v` delete
 
 ## Reading the evidence pages
 
-This is a snapshot of commit `e4517881e3b353e45d1e8c85be3d77deada95e9f` of a private repository, which holds the plan, the build journal and the issue discussion. The evidence pages were written there and are published as they are, so they point at things that are not here:
+This is a snapshot of commit `8bf47ba37a1a6573fd7a9ba6d8cf9eac2a3dfe33` of a private repository, which holds the plan, the build journal and the issue discussion. The evidence pages were written there and are published as they are, so they point at things that are not here:
 
 - **`M5-002`, `M5-003` and so on** are the outcomes the build was planned as: 002 the first indexer, 003 this reviewer's proof, 005 Meteora, 006 the comparison, 007 the WebSocket source. `M5-004`, a webhook source, was dropped and never built.
 - **`D-20`, `D-22` and so on** are numbered decisions of the owner's, kept in the private repository. The two that matter here: the free key does not stream mainnet gRPC, and no paid plan was bought to measure it.

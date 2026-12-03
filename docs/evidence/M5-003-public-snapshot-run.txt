@@ -1,0 +1,86 @@
+
+== prerequisites: git, curl, Docker with Compose, rustup, mise; and: build-essential python3
+debconf: delaying package configuration, since apt-utils is not installed
+   cloned at a552833; Ubuntu 24.04.5 LTS; docker 29.1.3, compose 2.40.3+ds1-0ubuntu1~24.04.1
+
+== docker compose up -d --wait
+ Container work-postgres-1  Healthy
+
+== cargo test --locked
+   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+   test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.16s
+   test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.37s
+   test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.59s
+   test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+   test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+== mise install
+   mise ✓ pnpm@12.25.1  6.0s  pnpm-linux-x64.tar.gz
+   mise ████████████████ 2/2 · installed 2 tools in 6.2s
+
+== (cd web && pnpm install --frozen-lockfile && pnpm run ci)
+   Done in 3.2s using pnpm v12.25.1
+   ✓ built in 155ms
+   [2m      Tests [22m [1m[32m10 passed[39m[22m[90m (10)[39m
+
+== scripts/reproduce.sh devnet
+== reproduce on devnet from yellowstone-grpc, commit a552833, 2026-12-02
+   Postgres is up and the indexer is built
+== run 1: indexer running for 120s from 21:55:58Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787
+   indexer: raydium-cpmm on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+   indexer: stopping
+   stopped at 21:57:58Z
+== down for 60s; last confirmed slot stored: 528806689
+== run 2: indexer running for 120s from 21:58:58Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787
+   indexer: raydium-cpmm on devnet from https://laserstream-devnet-ewr.helius-rpc.com
+   indexer: stopping
+   stopped at 22:00:58Z
+== compared with the chain
+     44 rows stored in slots 528806208 to 528807389: 34 live, 10 backfilled
+PASS S1 latency: 34 of 34 live rows within 5s of their block; half within 1.3s, slowest 3.3s
+PASS S2 no row twice: 44 rows, 44 distinct identities
+     the chain lists 51 successful signatures naming the program in those slots
+PASS nothing stored that the chain does not list: 0 such
+PASS S1 nothing missed: 7 listed signatures have no row; each was read, 0 hold a swap of the program, 0 could not be read
+PASS S2 the stop was replayed in full: 0 gaps recorded
+     S2 rows from while it was down (after slot 528806689), marked backfilled: 10
+     counted and skipped: tx not invoked 8
+== every check held
+
+== scripts/reproduce.sh mainnet
+== reproduce on mainnet from websocket-logs, commit a552833, 2026-12-02
+   Postgres is up and the indexer is built
+== run 1: indexer running for 120s from 22:01:17Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787
+   indexer: raydium-cpmm on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+   indexer: stopping
+   stopped at 22:03:17Z
+== down for 60s; last confirmed slot stored: 476729191
+== run 2: indexer running for 120s from 22:04:17Z
+   indexer: reached Postgres 16.16
+   indexer: feed on http://127.0.0.1:8787
+   indexer: raydium-cpmm on mainnet from wss://mainnet.helius-rpc.com (log subscription; no replay, swaps only)
+   indexer: stopping
+   stopped at 22:06:17Z
+== compared with the chain
+     1926 rows stored in slots 476728665 to 476730065: 1926 live, 0 backfilled
+PASS S1 latency: 1913 of 1913 live rows within 5s of their block; half within 1.1s, slowest 3.2s
+PASS S2 no row twice: 1926 rows, 1926 distinct identities
+     the chain lists 3326 successful signatures naming the program in those slots
+PASS nothing stored that the chain does not list: 0 such
+PASS S2 the stop is recorded as a gap: slots 476729192 to 476729503
+PASS S2 no row is claimed for the gap: 0 rows marked backfilled
+PASS S1 nothing missed while connected (slots 476728705 to 476729152, 476729543 to 476730025): 754 listed signatures have no row; each was read, 0 hold a swap of the program, 0 could not be read
+     counted and skipped: log truncated 21, no swap event 44, tx failed 1768, tx not invoked 794
+== every check held
+
+== the clean machine finished: every step above exited zero
+exit status 0
