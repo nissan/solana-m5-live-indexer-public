@@ -1,6 +1,6 @@
 # Stream sources and DEX programs, as this deed ran them
 
-For a builder starting their own Solana indexer. It compares the stream sources and the two programs this deed built against, and gives a decision tree for each choice. It is not a ranking of providers or DEXs: it covers one provider (Helius), one free key, and runs of six to ten minutes on 1 December 2026.
+For a builder starting their own Solana indexer. It compares the stream sources and the two programs this deed built against, and gives a decision tree for each choice. It is not a ranking of providers or DEXs: every run used one provider (Helius) and one free key, and lasted six to ten minutes. Where another provider is named, it is from that provider's own page and nothing of theirs was run.
 
 **How to read a figure.** Every figure has a reference beside it, and the reference's first word says what kind of figure it is:
 
@@ -22,7 +22,7 @@ A cell that says **Not run** or **Not built** has no figure, and says why.
 | New pools | Yes, from the instruction's accounts. None was created during either run; shown on saved real transactions [run: M5-002] | Not run | No. A log has no accounts [run: M5-007] | Not built |
 | Meteora DAMM v2 | Yes: 19 rows [run: M5-005] | Not run | No. Its events are inner instructions; the indexer refuses to start [run: M5-005] | Not built |
 | Logs the node cut short | 0 seen in 10 minutes [run: M5-002]. Logs are cut at 10 KB unless a separate endpoint is used [vendor: Helius gRPC] | Not run | 4 in 6 minutes. A cut log is where a swap could hide, and this source cannot tell [run: M5-007] | Not built |
-| Cost at the documented price | 0 dollars: the free key streamed devnet [run: key probe]. The plans page shows devnet gRPC from the Developer plan, 49 dollars a month [vendor: Helius plans]; the run and the page disagree | Not run. 499 dollars a month, the Business plan [vendor: Helius plans] | 0 dollars: the free key subscribed [run: key probe]. The RPC calls for block times use credits; not measured against the meter [run: M5-007] | Not built. On every plan, 1 credit per event sent; the free plan has 1 million credits a month [vendor: Helius webhooks] |
+| Cost at the documented price | 0 dollars: the free key streamed devnet [run: key probe]. The plans page shows devnet gRPC from the Developer plan, 49 dollars a month [vendor: Helius plans]; the run and the page disagree | Not run. At Helius, 499 dollars a month, the Business plan [vendor: Helius plans]. Other providers sell a Yellowstone-compatible stream differently: QuickNode in a plan at 499 dollars a month [vendor: QuickNode pricing]; Alchemy at 75 dollars a terabyte with no monthly minimum [vendor: Alchemy gRPC]; Triton pay as you go from a 50 dollar deposit [vendor: Triton pricing]. None of these was used here, and how many bytes this indexer's stream delivers was not measured, so the page cannot say which is cheapest | 0 dollars: the free key subscribed [run: key probe]. The RPC calls for block times use credits; not measured against the meter [run: M5-007] | Not built. On every plan, 1 credit per event sent; the free plan has 1 million credits a month [vendor: Helius webhooks] |
 | What had to be built | A source of 212 lines and 146 lines of tests [run: sizes] | Not run. The same source; only the endpoint and key differ | A source of 273 lines and 480 lines of tests, and a second way into the decoder that reads a log alone [run: sizes] | Not built |
 
 What the two runs that were made say, side by side:
@@ -65,8 +65,8 @@ The source is [decision-trees/stream-source.mmd](decision-trees/stream-source.mm
 flowchart TD
     Q1{"Which network do you index?"}
     Q1 -->|devnet| L1["Yellowstone gRPC on a free key. Whole transactions, replay after a drop. Run: 96 and 63 rows, none missed, every row missed while down backfilled"]
-    Q1 -->|mainnet| Q2{"Is there budget for a paid plan?"}
-    Q2 -->|yes| L2["Yellowstone gRPC on a paid plan. Documented: 499 dollars a month on Helius, about 48 hours of replay. Not run on mainnet here; what it did on devnet is under devnet"]
+    Q1 -->|mainnet| Q2{"Is there money for a paid stream?"}
+    Q2 -->|yes| L2["Yellowstone gRPC, paid for. Documented: 499 dollars a month in a plan at Helius or QuickNode, or by usage at Alchemy or Triton. Not run on mainnet here; what it did on devnet is under devnet"]
     Q2 -->|no| Q3{"Is everything you need in the transaction's log? Raydium CPMM swaps: yes. New pools, or Meteora DAMM v2: no"}
     Q3 -->|no| L3["Nothing this deed ran does this on mainnet for free. Run: the free key's mainnet gRPC was refused. Helius webhooks are on the free plan (documented) and were not built here"]
     Q3 -->|yes| Q4{"Can you accept losing what happens while you are disconnected?"}
@@ -77,7 +77,7 @@ flowchart TD
 | Leaf | Choice | Rests on |
 |---|---|---|
 | L1 | Yellowstone gRPC, free key, devnet | Measured: [run: M5-002], [run: M5-005] |
-| L2 | Yellowstone gRPC, paid plan, mainnet | Documented only: [vendor: Helius plans], [vendor: Helius replay]. Not run on mainnet |
+| L2 | Yellowstone gRPC, paid for, mainnet | Documented only: [vendor: Helius plans], [vendor: Helius replay], and for the providers that charge by usage [vendor: Alchemy gRPC], [vendor: Triton pricing]. Not run on mainnet |
 | L3 | No free choice among those run | The refusal is measured: [run: key probe]. Webhooks are documented only: [vendor: Helius webhooks] |
 | L4 | WebSocket log subscription | Measured: [run: M5-007] |
 | L5 | WebSocket log subscription plus your own backfill | The gap is measured: [run: M5-007]. The backfill was not built |
@@ -109,7 +109,7 @@ flowchart TD
 | Case | Stream source | Program |
 |---|---|---|
 | No budget for a paid plan; mainnet; swaps are enough; a gap is acceptable | L4: the WebSocket log subscription | M1: Raydium CPMM, the only one a log can give |
-| Cannot miss an event; mainnet; there is budget | L2: gRPC on a paid plan. Documented, not run here | M2, M3 or M4, by whose pools are needed |
+| Cannot miss an event; mainnet; there is money for it | L2: gRPC, paid for. Documented, not run here | M2, M3 or M4, by whose pools are needed |
 | Needs mints on every row; whole transactions; Meteora's pools | L1 on devnet, L2 on mainnet | M3: Meteora DAMM v2, mints from the instruction's accounts |
 
 A fourth, because it is the awkward one: no budget, mainnet, and cannot miss an event. The tree ends at L5 if swaps from the log are enough and at L3 if they are not. This deed has no measured answer for it.
@@ -126,6 +126,7 @@ A fourth, because it is the awkward one: no budget, mainnet, and cannot miss an 
 | A stop longer than the provider's replay window | The longest was 120 seconds |
 | Any provider but Helius, and any run longer than 10 minutes | Outside the day |
 | The credit meter | Not read before or after any run |
+| Any provider's usage-priced stream, and the bytes this indexer's stream delivers | No money was spent, and bytes were not counted. So the cost of a usage-priced stream for this indexer is unknown |
 
 [run: M5-002]: evidence/M5-002.md
 [run: M5-005]: evidence/M5-005.md
@@ -138,3 +139,6 @@ A fourth, because it is the awkward one: no budget, mainnet, and cannot miss an 
 [vendor: Helius replay]: https://www.helius.dev/docs/laserstream/historical-replay
 [vendor: Helius gRPC]: https://www.helius.dev/docs/laserstream/grpc
 [vendor: Helius webhooks]: https://www.helius.dev/docs/faqs/webhooks
+[vendor: QuickNode pricing]: https://www.quicknode.com/pricing
+[vendor: Alchemy gRPC]: https://www.alchemy.com/solana-grpc
+[vendor: Triton pricing]: https://triton.one/pricing
